@@ -4,14 +4,14 @@ import { prisma } from '../src/db';
 import { resetDb, tokenFor, sampleVehicle } from './helpers';
 
 describe('POST /api/vehicles', () => {
-  let token: string;
+  let adminToken: string;
   beforeEach(async () => {
     await resetDb();
-    token = await tokenFor('USER');
+    adminToken = await tokenFor('ADMIN');
   });
   afterAll(() => prisma.$disconnect());
 
-  const create = (body: object) =>
+  const create = (body: object, token = adminToken) =>
     request(app).post('/api/vehicles').set('Authorization', `Bearer ${token}`).send(body);
 
   it('returns 401 without a token', async () => {
@@ -19,7 +19,15 @@ describe('POST /api/vehicles', () => {
     expect(res.status).toBe(401);
   });
 
-  it('creates a vehicle and returns 201 with an id', async () => {
+  it('returns 403 for a USER', async () => {
+    const userToken = await tokenFor('USER');
+    const res = await create(sampleVehicle, userToken);
+
+    expect(res.status).toBe(403);
+    expect(await prisma.vehicle.count()).toBe(0);
+  });
+
+  it('an ADMIN creates a vehicle and returns 201 with an id', async () => {
     const res = await create(sampleVehicle);
 
     expect(res.status).toBe(201);

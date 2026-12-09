@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 import AuthPage from './pages/AuthPage'
 import Dashboard from './pages/Dashboard'
 

@@ -4,23 +4,31 @@ import { prisma } from '../src/db';
 import { resetDb, tokenFor, sampleVehicle } from './helpers';
 
 describe('PUT /api/vehicles/:id', () => {
-  let token: string;
+  let adminToken: string;
   let id: number;
   beforeEach(async () => {
     await resetDb();
-    token = await tokenFor('USER');
+    adminToken = await tokenFor('ADMIN');
     id = (await prisma.vehicle.create({ data: sampleVehicle })).id;
   });
   afterAll(() => prisma.$disconnect());
 
-  const update = (vehicleId: number | string, body: object) =>
+  const update = (vehicleId: number | string, body: object, token = adminToken) =>
     request(app).put(`/api/vehicles/${vehicleId}`).set('Authorization', `Bearer ${token}`).send(body);
 
   it('returns 401 without a token', async () => {
     expect((await request(app).put(`/api/vehicles/${id}`).send({ price: 1 })).status).toBe(401);
   });
 
-  it('updates only the supplied fields', async () => {
+  it('returns 403 for a USER', async () => {
+    const userToken = await tokenFor('USER');
+    const res = await update(id, { price: 27000 }, userToken);
+
+    expect(res.status).toBe(403);
+    expect((await prisma.vehicle.findUnique({ where: { id } }))?.price).toBe(sampleVehicle.price);
+  });
+
+  it('an ADMIN updates only the supplied fields', async () => {
     const res = await update(id, { price: 27000 });
 
     expect(res.status).toBe(200);
