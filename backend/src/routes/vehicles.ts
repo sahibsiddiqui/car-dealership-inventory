@@ -19,6 +19,7 @@ vehiclesRouter.use(authenticate);
 
 vehiclesRouter.post(
   '/',
+  requireAdmin,
   asyncHandler(async (req, res) => {
     const data = validate(vehicleInputSchema, req.body);
     res.status(201).json(await vehicleService.createVehicle(data));
@@ -42,6 +43,7 @@ vehiclesRouter.get(
 
 vehiclesRouter.put(
   '/:id',
+  requireAdmin,
   asyncHandler(async (req, res) => {
     const id = parseId(req.params.id);
     const data = validate(vehicleUpdateSchema, req.body);
